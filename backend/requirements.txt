@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+google-genai
+langgraph
+langchain-core
+chromadb
+python-dotenv
+pypdf
+pillow

@@ -1,0 +1,19 @@
+1.py
+backend/.env
+backend/.auth_secret
+backend/kalasetu.db*
+backend/chroma_db/
+.pytest_cache/
+frontend/dist/
+frontend/node_modules/
+.vscode
+**/__pycache__/
+
+# Agent skills & skill registries (excluded from GitHub)
+.agents/
+.autohand/
+data/skills/
+skills-lock.json
+
+AGENTS.md
+GEMINI.md

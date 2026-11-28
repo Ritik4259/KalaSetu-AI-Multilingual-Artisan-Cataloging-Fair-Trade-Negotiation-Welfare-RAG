@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    background-color: #faf7f2;
+    color: #1c1917;
+  }
+
+  .font-display {
+    font-family: "Fraunces", "Noto Sans Devanagari", Georgia, serif;
+  }
+}
