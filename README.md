@@ -9,17 +9,21 @@ KalaSetu AI is a vernacular-first craft marketplace connecting rural Indian arti
 1. **Role-Locked Seller & Buyer Accounts:**
    - Users register with `username`, `password` (salted `scrypt` hashing in SQLite), and an immutable role (`seller` or `buyer`), authenticating into their dedicated workspace via signed bearer tokens (`Authorization: Bearer <token>`).
    - Seller actions (listing creation, price edits, policy PDF upload, Seller Help Hub) and Buyer actions (negotiation, checkout, purchase history) are strictly enforced on the backend.
-2. **Dual Listing Creation & Mandatory Quality Checks (`Seller Studio -> Create Listing`):**
-   - **Quick Voice / Note Mode:** Upload a craft photo + one voice note or text note. Strict verification checks **Product Name**, **Price**, **Craftsmanship Quality**, and **Strengths (Plus Points)**—blocking publication if any required info is missing, showing exact what-to-add guidance, and allowing one-click translation (`Hindi`, `Hinglish`, `Punjabi`, `Bengali`, `Tamil`, `English`) with voice readback.
+2. **Full Interface Language Switcher (`frontend/src/i18n.js`):**
+   - Header and login-screen language selector switches all UI labels, tabs, buttons, and forms across **English**, **Hindi**, **Punjabi**, **Bengali**, and **Tamil** instantaneously, with dynamic translation support for **Marathi**, **Gujarati**, **Telugu**, **Kannada**, and **Malayalam**.
+3. **Dual Listing Creation, Live Voice Transcript & Mandatory Checks (`Seller Studio -> Create Listing`):**
+   - **Quick Voice / Note Mode:** Upload a craft photo + voice note or text note. Voice notes are transcribed immediately via `POST /api/catalog/transcribe` into an editable **Voice Note Transcript** box with Translate & Listen controls.
+   - Strict verification checks **Product Name**, **Price**, **Craftsmanship Quality**, and **Strengths (Plus Points)**—blocking publication if any required info is missing (`status: "incomplete"`), showing exact what-to-add guidance, and allowing one-click translation & voice readback in any language.
    - **Detailed Field-by-Field Mode:** Separate structured inputs for every field (Name, Retail/Floor Guard/Bulk prices, Quality, Strengths, Origin, Material, Story) with live check indicators and optional AI heritage story enrichment.
-   - **My Listings:** Seller-scoped inventory cards with inline price editing (`PATCH /api/products/{id}`) and **Export ONDC Catalog JSON** (`on_search` / `bpp/providers/items`).
-3. **Two-Part Seller Help Hub (`Seller Studio -> Seller Help Hub`):**
-   - **Govt Schemes & Policies:** Grounded Q&A over built-in welfare schemes (`pm_vishwakarma`, `sfurti_cluster`, `ondc_onboarding`, `gi_tag_auth`) and uploaded policy PDFs (`pypdf` text extraction + persistent ChromaDB).
+   - **My Listings:** Seller-scoped inventory cards with inline price editing (`PATCH /api/products/{id}`), **Translate & Listen in any language** (`POST /api/translate/fields`), and **Export ONDC Catalog JSON** (`on_search` / `bpp/providers/items`).
+4. **Two-Part Seller Help Hub (`Seller Studio -> Seller Help Hub`):**
+   - **Govt Schemes & Policies:** Grounded Q&A over built-in welfare schemes (`pm_vishwakarma`, `sfurti_cluster`, `ondc_onboarding`, `gi_tag_auth`) and uploaded policy PDFs (`pypdf` text extraction + persistent ChromaDB), formatted as clean plain text without raw markdown symbols, with Translate & Listen controls.
    - **Growth & Platform Guide:** Interactive guidance and mentor Q&A covering portal usage, business expansion, packaging/margins, and additional marketplaces (`ONDC Seller Apps`, `Amazon Karigar`, `Flipkart Samarth`, `Meesho`, `GoCoop`, `Etsy & Export`).
-4. **Buyer Marketplace, Fair-Trade Bargaining & Purchase History (`Buyer Marketplace`):**
-   - **Explore & Bargain:** Text and reference-photo search across all sellers' crafts, full item inspection (quality, strengths, material, dimensions, heritage story), direct **Buy Now**, and multilingual LangGraph negotiation enforcing `fair_trade_pricing_engine`.
+5. **Buyer Marketplace, Fair-Trade Bargaining & Purchase History (`Buyer Marketplace`):**
+   - **Explore & Bargain:** Text and reference-photo search with uploaded photo preview, similarity-threshold filtering (`max_distance=1.05`), and explicit **No match found** state when nothing matches.
+   - Full item inspection (quality, strengths, material, dimensions, heritage story), direct **Buy Now**, multilingual LangGraph negotiation enforcing `fair_trade_pricing_engine`, and **Translate & Listen** controls on product details, chat replies, and orders.
    - **My Orders:** Complete purchase history persisted as immutable **Order** snapshots (`orders` table) capturing full item specs, paid vs listed price, savings, quantity, and purchase type (`Direct`, `Bulk Direct`, `Negotiated`).
-5. **Model-Neutral User Interface:** No underlying AI model names (`Gemini`, `Vertex`, etc.) appear anywhere in the frontend UI or user-facing HTTP errors.
+6. **Model-Neutral User Interface:** No underlying AI model names (`Gemini`, `Vertex`, etc.) appear anywhere in the frontend UI or user-facing HTTP errors.
 
 ---
 
@@ -27,7 +31,7 @@ KalaSetu AI is a vernacular-first craft marketplace connecting rural Indian arti
 
 ```mermaid
 flowchart TD
-    UI["Responsive React UI (Auth, Seller Studio, Buyer Marketplace)"] -->|"Bearer Auth & Role Routes"| API["FastAPI Backend (main.py)"]
+    UI["Responsive React UI (i18n, Auth, Seller Studio, Buyer Marketplace)"] -->|"Bearer Auth & Role Routes"| API["FastAPI Backend (main.py)"]
 
     API -->|"scrypt + HMAC Tokens"| Auth["Auth & Role Guard (auth.py)"]
     API -->|"Quick / Detailed Checks & Translation"| Cat["Catalog Pipeline (catalog_agent.py)"]
@@ -115,10 +119,13 @@ Validation failures return HTTP `422` (`{"detail": "...", "error_type": "media_v
 | `POST /api/auth/login` | Public | Authenticate via `username` + `password` and receive bearer token |
 | `GET /api/auth/me` | Any logged-in user | Restore current user profile from bearer token |
 | `GET /api/seller/products` | `seller` | List only the logged-in seller's craft listings |
+| `POST /api/catalog/transcribe` | `seller` | Immediately transcribe a recorded voice note for preview/translation |
 | `POST /api/catalog/generate` | `seller` | Quick Mode: normalizes image, extracts checks (`Name`, `Price`, `Quality`, `Strengths`), returns `incomplete` guidance or saves listing |
 | `POST /api/products/manual` | `seller` | Detailed Field-by-Field listing creation with strict validation |
 | `POST /api/products/enrich` | `seller` | Generate dignified heritage story & confirmation script from Detailed Mode fields |
 | `POST /api/catalog/translate-message` | `seller` | Translate missing-field guidance into Hindi, Punjabi, Bengali, Tamil, Hinglish, or English |
+| `POST /api/translate` | Any logged-in user | Translate any text (transcript, chat reply, guidance) into any target language |
+| `POST /api/translate/fields` | Any logged-in user | Batch-translate product, order, or UI dictionaries into any target language |
 | `PATCH /api/products/{product_id}` | `seller` (owner) | Update `retail_price_inr`, `min_walkaway_price_inr`, and `wholesale_price_inr` |
 | `POST /api/schemes/upload-pdf` | `seller` | Extract and index policy PDF text into persistent ChromaDB |
 | `GET /api/schemes/ask` | `seller` | Grounded Q&A over government schemes & uploaded PDFs |
@@ -134,7 +141,7 @@ Validation failures return HTTP `422` (`{"detail": "...", "error_type": "media_v
 ## Verification & Automated Coursework Evaluation
 
 ```powershell
-# Run full unit & integration test suite
+# Run full unit & integration test suite (13 tests)
 python -m pytest backend\tests -v
 
 # Run live Vertex AI evaluation suite (outputs evals/eval_report.md)
