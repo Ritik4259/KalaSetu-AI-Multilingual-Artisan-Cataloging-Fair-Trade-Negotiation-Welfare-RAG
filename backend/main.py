@@ -1,6 +1,7 @@
 import base64
 from contextlib import asynccontextmanager
 import json
+import os
 import uuid
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -78,9 +79,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
