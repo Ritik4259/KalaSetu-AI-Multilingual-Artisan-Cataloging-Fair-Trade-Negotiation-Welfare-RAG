@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "KalaSetu AI",
+    "slug": "kalasetu-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.kalasetu.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow KalaSetu to select craft photos from your gallery.",
+          "cameraPermission": "Allow KalaSetu to photograph your handcrafted products."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow KalaSetu to record craft descriptions in your voice.",
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "0882b51f-772b-45ad-92da-b36222214533"
+      }
+    }
+  }
+}
