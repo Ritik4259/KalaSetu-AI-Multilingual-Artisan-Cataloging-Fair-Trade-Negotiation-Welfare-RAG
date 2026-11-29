@@ -4,6 +4,13 @@ KalaSetu AI is a vernacular-first craft marketplace connecting rural Indian arti
 
 ---
 
+## Live Deployment
+
+- **Frontend:** [KalaSetu AI](https://kalasetu-frontend-two.vercel.app)
+- **Backend API documentation:** [Swagger UI](https://kalasetu-ai-backend.onrender.com/docs)
+
+---
+
 ## Key Capabilities
 
 1. **Role-Locked Seller & Buyer Accounts:**
