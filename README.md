@@ -11,6 +11,55 @@ KalaSetu AI is a vernacular-first craft marketplace connecting rural Indian arti
 
 ---
 
+
+## Project File Structure
+
+```text
+KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
+|-- backend/
+|   |-- auth.py                  # Authentication and role-based authorization
+|   |-- catalog_agent.py         # Catalog generation, validation, and media processing
+|   |-- config.py                # Application and environment configuration
+|   |-- database.py              # SQLite models and persistence helpers
+|   |-- errors.py                # API error definitions and handlers
+|   |-- main.py                  # FastAPI application entry point and routes
+|   |-- negotiation_graph.py     # LangGraph fair-trade negotiation workflow
+|   |-- schemas.py               # Pydantic request and response models
+|   |-- scheme_rag.py            # Welfare scheme RAG and policy PDF indexing
+|   |-- requirements.txt         # Python dependencies
+|   |-- .env.example             # Backend environment variable template
+|   |-- evals/
+|   |   `-- run_evals.py         # Live and offline evaluation runner
+|   `-- tests/                   # Backend unit and integration tests
+|-- frontend/
+|   |-- src/
+|   |   |-- components/
+|   |   |   |-- AuthScreen.jsx
+|   |   |   |-- BuyerMarketplace.jsx
+|   |   |   |-- LanguageActionBar.jsx
+|   |   |   `-- SellerStudio.jsx
+|   |   |-- App.jsx              # Main application and routing
+|   |   |-- api.js               # Backend API client
+|   |   |-- i18n.js              # Multilingual UI translations
+|   |   |-- index.css            # Global styles
+|   |   `-- main.jsx             # React entry point
+|   |-- index.html
+|   |-- package.json
+|   |-- package-lock.json
+|   |-- postcss.config.js
+|   |-- tailwind.config.js
+|   `-- vite.config.js
+|-- docs/
+|   |-- adr/                     # Architectural Decision Records
+|   `-- agents/                  # Domain and repository agent guidance
+|-- evals/
+|   `-- eval_report.md           # Verified evaluation results
+|-- GLOSSARY.md                  # Project terminology
+`-- README.md
+```
+
+---
+
 ## Key Capabilities
 
 1. **Role-Locked Seller & Buyer Accounts:**
