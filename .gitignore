@@ -1,11 +1,17 @@
 1.py
 backend/.env
 backend/.auth_secret
+gcp-sa.json
 backend/kalasetu.db*
 backend/chroma_db/
 .pytest_cache/
 frontend/dist/
 frontend/node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
 .vscode
 **/__pycache__/
 

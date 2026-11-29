@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiRequest, inferSpeechLang } from "./api";
+import { apiRequest, inferSpeechLang, speakText as speakGlobal, stopSpeaking, useIsSpeaking } from "./api";
 import AuthScreen from "./components/AuthScreen";
 import BuyerMarketplace from "./components/BuyerMarketplace";
 import SellerStudio from "./components/SellerStudio";
@@ -17,6 +17,7 @@ export default function App() {
   const [translatingUi, setTranslatingUi] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [successBanner, setSuccessBanner] = useState("");
+  const isSpeaking = useIsSpeaking();
 
   useEffect(() => {
     if (!token) {
@@ -99,6 +100,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    stopSpeaking();
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken("");
     setUser(null);
@@ -107,11 +109,7 @@ export default function App() {
   };
 
   const speakText = (text, overrideLang) => {
-    if (!text || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = overrideLang || activeLangMeta.speech || inferSpeechLang(text);
-    window.speechSynthesis.speak(utterance);
+    speakGlobal(text, overrideLang || activeLangMeta.speech || inferSpeechLang(text));
   };
 
   const languageDropdown = (
@@ -173,6 +171,15 @@ export default function App() {
 
           <div className="flex items-center gap-2.5">
             {translatingUi && <span className="text-[11px] text-amber-300">{t.translatingInterface}</span>}
+            {isSpeaking && (
+              <button
+                type="button"
+                onClick={stopSpeaking}
+                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm animate-pulse transition"
+              >
+                ⏹ Stop Audio
+              </button>
+            )}
             {languageDropdown}
             <button
               onClick={handleLogout}

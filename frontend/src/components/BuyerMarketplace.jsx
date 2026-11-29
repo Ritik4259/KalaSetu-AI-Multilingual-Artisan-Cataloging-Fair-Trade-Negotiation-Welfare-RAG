@@ -1,5 +1,14 @@
-import React, { useEffect, useRef, useState } from "react";
-import { apiRequest, stripMarkdown, TRANSLATE_TARGETS } from "../api";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  apiRequest,
+  extractCategories,
+  filterAndSortProducts,
+  SORT_OPTIONS,
+  stopSpeaking,
+  stripMarkdown,
+  TRANSLATE_TARGETS,
+  useIsSpeaking,
+} from "../api";
 import LanguageActionBar from "./LanguageActionBar";
 
 export default function BuyerMarketplace({
@@ -12,12 +21,13 @@ export default function BuyerMarketplace({
   notifySuccess,
 }) {
   const [buyerTab, setBuyerTab] = useState("explore"); // explore | orders
+  const isSpeaking = useIsSpeaking();
   const [products, setProducts] = useState([]);
   const [activeProduct, setActiveProduct] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
 
-  // Search states (with uploaded photo preview + explicit "No match found")
+  // Search, filter & sort states
   const [searchQuery, setSearchQuery] = useState("");
   const [searchImage, setSearchImage] = useState(null);
   const [searchImagePreview, setSearchImagePreview] = useState(null);
@@ -25,6 +35,8 @@ export default function BuyerMarketplace({
   const [lastSearchedQuery, setLastSearchedQuery] = useState("");
   const [lastSearchedPhotoUrl, setLastSearchedPhotoUrl] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState("relevance");
   const searchFileInputRef = useRef(null);
 
   // Buyer Translation & Listen states
@@ -106,6 +118,22 @@ export default function BuyerMarketplace({
     loadOrders();
   }, [token]);
 
+  const categories = useMemo(() => extractCategories(products), [products]);
+  const visibleProducts = useMemo(
+    () => filterAndSortProducts(products, categoryFilter, sortBy),
+    [products, categoryFilter, sortBy]
+  );
+
+  useEffect(() => {
+    if (visibleProducts.length === 0) {
+      if (activeProduct !== null) setActiveProduct(null);
+      return;
+    }
+    if (!activeProduct || !visibleProducts.some((p) => p.id === activeProduct.id)) {
+      selectProduct(visibleProducts[0]);
+    }
+  }, [visibleProducts]);
+
   const translateText = async (text, targetLanguage) => {
     return apiRequest(
       "/translate",
@@ -156,12 +184,13 @@ export default function BuyerMarketplace({
       setHasSearched(Boolean(cleanedQuery || searchImage));
       setLastSearchedQuery(cleanedQuery);
       setLastSearchedPhotoUrl(searchImagePreview);
-      setProducts(list);
-      if (list.length > 0) {
-        selectProduct(list[0]);
-      } else {
-        setActiveProduct(null);
+      if (
+        categoryFilter !== "ALL" &&
+        !list.some((p) => (p.ondc_category || "").trim().toLowerCase() === categoryFilter.trim().toLowerCase())
+      ) {
+        setCategoryFilter("ALL");
       }
+      setProducts(list);
     } catch (err) {
       notifyError("Search error: " + err.message);
     } finally {
@@ -175,6 +204,8 @@ export default function BuyerMarketplace({
     setHasSearched(false);
     setLastSearchedQuery("");
     setLastSearchedPhotoUrl(null);
+    setCategoryFilter("ALL");
+    setSortBy("relevance");
     await loadProducts();
   };
 
@@ -448,6 +479,57 @@ export default function BuyerMarketplace({
               )}
             </div>
 
+            {products.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter("ALL")}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                      categoryFilter === "ALL"
+                        ? "bg-emerald-800 text-white border-emerald-800"
+                        : "bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100"
+                    }`}
+                  >
+                    {t.allCategories} ({products.length})
+                  </button>
+                  {categories.map((cat) => {
+                    const active = categoryFilter.toLowerCase() === cat.value.toLowerCase();
+                    return (
+                      <button
+                        key={cat.value}
+                        type="button"
+                        onClick={() => setCategoryFilter(cat.value)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                          active
+                            ? "bg-emerald-800 text-white border-emerald-800"
+                            : "bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100"
+                        }`}
+                      >
+                        {cat.value} ({cat.count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-stone-500 font-semibold">{t.sortByLabel}:</span>
+                  <select
+                    aria-label={t.sortByLabel}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="border border-stone-300 bg-white rounded-lg px-2.5 py-1.5 font-semibold text-stone-800"
+                  >
+                    {SORT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {t[opt.key] || opt.fallback}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
             {searchImagePreview && (
               <div className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-2.5">
                 <img
@@ -497,11 +579,22 @@ export default function BuyerMarketplace({
                 <p className="text-sm text-stone-500">{t.noCraftsInMarketplace}</p>
               )}
             </div>
+          ) : visibleProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center space-y-3">
+              <p className="text-sm text-stone-600 font-medium">{t.noMatchingFilter}</p>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter("ALL")}
+                className="bg-emerald-800 text-white px-5 py-2 rounded-xl text-xs font-bold"
+              >
+                {t.clearFilterBtn}
+              </button>
+            </div>
           ) : (
             <div className="grid lg:grid-cols-12 gap-6 items-start">
               {/* Left Catalog List */}
               <div className="lg:col-span-5 space-y-3">
-                {products.map((p) => (
+                {visibleProducts.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => selectProduct(p)}
@@ -734,6 +827,15 @@ export default function BuyerMarketplace({
                                 >
                                   {busy === "listening" ? "🔊..." : "🔊 Listen"}
                                 </button>
+                                {isSpeaking && (
+                                  <button
+                                    type="button"
+                                    onClick={stopSpeaking}
+                                    className="text-red-600 hover:underline font-semibold"
+                                  >
+                                    ⏹ Stop
+                                  </button>
+                                )}
                                 {trMsg && (
                                   <button
                                     type="button"

@@ -1,5 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
-import { apiRequest, inferSpeechLang, stripMarkdown, TTS_LANGUAGES } from "../api";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  apiRequest,
+  extractCategories,
+  filterAndSortProducts,
+  inferSpeechLang,
+  SORT_OPTIONS,
+  stripMarkdown,
+  TTS_LANGUAGES,
+} from "../api";
 import LanguageActionBar from "./LanguageActionBar";
 
 const PLATFORM_GUIDES = [
@@ -121,6 +129,13 @@ export default function SellerStudio({
   const [listingMode, setListingMode] = useState("quick"); // quick | detailed
   const [myProducts, setMyProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
+  const [listingCategory, setListingCategory] = useState("ALL");
+  const [listingSort, setListingSort] = useState("relevance");
+  const listingCategories = useMemo(() => extractCategories(myProducts), [myProducts]);
+  const visibleMyProducts = useMemo(
+    () => filterAndSortProducts(myProducts, listingCategory, listingSort),
+    [myProducts, listingCategory, listingSort]
+  );
 
   // Shared photo state
   const [imageFile, setImageFile] = useState(null);
@@ -1284,15 +1299,48 @@ export default function SellerStudio({
       {/* TAB 2: MY LISTINGS */}
       {sellerTab === "listings" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl font-bold text-stone-900">{t.yourListingsHeading}</h2>
-            <button
-              onClick={loadMyProducts}
-              disabled={loadingProducts}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50"
-            >
-              {loadingProducts ? "..." : t.refresh}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {myProducts.length > 0 && (
+                <>
+                  <select
+                    aria-label={t.categoryLabel}
+                    value={listingCategory}
+                    onChange={(e) => setListingCategory(e.target.value)}
+                    className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-800"
+                  >
+                    <option value="ALL">
+                      {t.allCategories} ({myProducts.length})
+                    </option>
+                    {listingCategories.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.value} ({cat.count})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t.sortByLabel}
+                    value={listingSort}
+                    onChange={(e) => setListingSort(e.target.value)}
+                    className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-800"
+                  >
+                    {SORT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {t[opt.key] || opt.fallback}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              <button
+                onClick={loadMyProducts}
+                disabled={loadingProducts}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50"
+              >
+                {loadingProducts ? "..." : t.refresh}
+              </button>
+            </div>
           </div>
 
           {myProducts.length === 0 ? (
@@ -1305,9 +1353,20 @@ export default function SellerStudio({
                 {t.createFirstListing}
               </button>
             </div>
+          ) : visibleMyProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center space-y-3">
+              <p className="text-stone-600 text-sm">{t.noMatchingFilter}</p>
+              <button
+                type="button"
+                onClick={() => setListingCategory("ALL")}
+                className="bg-amber-800 text-white px-4 py-2 rounded-xl text-xs font-bold"
+              >
+                {t.clearFilterBtn}
+              </button>
+            </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-5">
-              {myProducts.map((prod) => {
+              {visibleMyProducts.map((prod) => {
                 const tr = cardTranslations[prod.id]?.translated_fields;
                 const displayTitle = tr?.title || prod.title;
                 const displayQuality = tr?.quality_grade || prod.quality_grade || "Handcrafted Verified";

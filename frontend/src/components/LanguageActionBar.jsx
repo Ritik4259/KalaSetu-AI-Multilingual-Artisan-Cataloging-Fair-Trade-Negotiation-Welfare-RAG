@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TRANSLATE_TARGETS } from "../api";
+import { stopSpeaking, TRANSLATE_TARGETS, useIsSpeaking } from "../api";
 
 export default function LanguageActionBar({
   targetLanguage,
@@ -12,6 +12,7 @@ export default function LanguageActionBar({
   onResetOriginal,
   compact = false,
 }) {
+  const isSpeaking = useIsSpeaking();
   const isPreset = TRANSLATE_TARGETS.some((t) => t.value === targetLanguage);
   const [customMode, setCustomMode] = useState(!isPreset && Boolean(targetLanguage));
   const [customText, setCustomText] = useState(!isPreset ? targetLanguage : "");
@@ -75,6 +76,16 @@ export default function LanguageActionBar({
           className="bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 px-2.5 py-1 rounded-lg font-semibold"
         >
           {listening ? "🔊 Preparing..." : "🔊 Listen"}
+        </button>
+      )}
+
+      {onListen && isSpeaking && (
+        <button
+          type="button"
+          onClick={stopSpeaking}
+          className="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 rounded-lg font-semibold"
+        >
+          ⏹ Stop
         </button>
       )}
 
