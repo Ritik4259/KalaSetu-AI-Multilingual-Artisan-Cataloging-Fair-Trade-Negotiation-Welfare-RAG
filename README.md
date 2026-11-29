@@ -6,8 +6,9 @@ KalaSetu AI is a vernacular-first craft marketplace connecting rural Indian arti
 
 ## Live Deployment
 
-- **Frontend:** [KalaSetu AI](https://kalasetu-frontend-two.vercel.app)
-- **Backend API documentation:** [Swagger UI](https://kalasetu-ai-backend.onrender.com/docs)
+- **Web Frontend:** [KalaSetu AI (Vercel)](https://kalasetu-frontend-two.vercel.app)
+- **Backend API & Docs:** [KalaSetu API on Render](https://kalasetu-ai-backend.onrender.com/docs)
+- **Mobile Client (Android APK):** Built from [`mobile/`](file:///c:/Users/bhard/Desktop/Kala-Setu/mobile) via Expo EAS (`eas build -p android --profile preview`)
 
 ---
 
@@ -30,7 +31,7 @@ KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
 |   |-- .env.example             # Backend environment variable template
 |   |-- evals/
 |   |   `-- run_evals.py         # Live and offline evaluation runner
-|   `-- tests/                   # Backend unit and integration tests
+|   `-- tests/                   # Backend pytest milestone suites
 |-- frontend/
 |   |-- src/
 |   |   |-- components/
@@ -38,8 +39,12 @@ KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
 |   |   |   |-- BuyerMarketplace.jsx
 |   |   |   |-- LanguageActionBar.jsx
 |   |   |   `-- SellerStudio.jsx
-|   |   |-- App.jsx              # Main application and routing
-|   |   |-- api.js               # Backend API client
+|   |   |-- tests/
+|   |   |   |-- setup.js
+|   |   |   |-- unit/            # api, i18n, and component unit tests (Vitest)
+|   |   |   `-- integration/     # Auth, SellerStudio, and BuyerMarketplace integration tests
+|   |   |-- App.jsx              # Main application, header audio-stop control & routing
+|   |   |-- api.js               # Backend API client, filter/sort & Web Speech controller
 |   |   |-- i18n.js              # Multilingual UI translations
 |   |   |-- index.css            # Global styles
 |   |   `-- main.jsx             # React entry point
@@ -48,9 +53,30 @@ KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
 |   |-- package-lock.json
 |   |-- postcss.config.js
 |   |-- tailwind.config.js
-|   `-- vite.config.js
+|   |-- vite.config.js
+|   `-- vitest.config.js
+|-- mobile/
+|   |-- src/
+|   |   |-- components/
+|   |   |   |-- LanguageActionBar.js
+|   |   |   `-- LanguageDropdown.js
+|   |   |-- screens/
+|   |   |   |-- AuthScreen.js    # Mobile login/register with password toggle & dropdown
+|   |   |   |-- BuyerMarketplace.js
+|   |   |   `-- SellerStudio.js
+|   |   |-- api.js               # API client, ExpoFile uploads, image normalization, TTS & sort/filter
+|   |   `-- i18n.js              # Multilingual UI translations
+|   |-- __tests__/
+|   |   |-- setup.js
+|   |   |-- unit/                # Mobile unit tests (jest-expo)
+|   |   `-- integration/         # App auth, SellerStudio & BuyerMarketplace integration tests
+|   |-- App.js                   # SafeArea header, global audio-stop bar, SecureStore session & routing
+|   |-- app.json                 # Expo config, Android permissions & plugins
+|   |-- eas.json                 # EAS Build profiles (preview APK)
+|   |-- jest.config.js
+|   `-- package.json
 |-- docs/
-|   |-- adr/                     # Architectural Decision Records
+|   |-- adr/                     # Architectural Decision Records (0001–0004)
 |   `-- agents/                  # Domain and repository agent guidance
 |-- evals/
 |   `-- eval_report.md           # Verified evaluation results
@@ -62,24 +88,26 @@ KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
 
 ## Key Capabilities
 
-1. **Role-Locked Seller & Buyer Accounts:**
-   - Users register with `username`, `password` (salted `scrypt` hashing in SQLite), and an immutable role (`seller` or `buyer`), authenticating into their dedicated workspace via signed bearer tokens (`Authorization: Bearer <token>`).
-   - Seller actions (listing creation, price edits, policy PDF upload, Seller Help Hub) and Buyer actions (negotiation, checkout, purchase history) are strictly enforced on the backend.
-2. **Full Interface Language Switcher (`frontend/src/i18n.js`):**
-   - Header and login-screen language selector switches all UI labels, tabs, buttons, and forms across **English**, **Hindi**, **Punjabi**, **Bengali**, and **Tamil** instantaneously, with dynamic translation support for **Marathi**, **Gujarati**, **Telugu**, **Kannada**, and **Malayalam**.
+1. **Role-Locked Seller & Buyer Accounts (Web & Mobile):**
+   - Users register with `username`, `password` (salted `scrypt` hashing in SQLite), and an immutable role (`seller` or `buyer`), authenticating via signed bearer tokens (`Authorization: Bearer <token>`) stored in `localStorage` (Web) or `expo-secure-store` (Mobile).
+   - Mobile login includes high-contrast inputs, a **Show / Hide** password toggle, and edge-to-edge Android `SafeAreaView` support.
+2. **Compact Interface Language Switcher (`i18n.js`):**
+   - Header and login-screen language dropdowns (`<select>` on Web, compact `LanguageDropdown` modal picker on Mobile) switch all UI copy instantaneously across **English**, **Hindi**, **Punjabi**, **Bengali**, and **Tamil**, with dynamic translation support for **Marathi**, **Gujarati**, **Telugu**, **Kannada**, and **Malayalam**.
 3. **Dual Listing Creation, Live Voice Transcript & Mandatory Checks (`Seller Studio -> Create Listing`):**
-   - **Quick Voice / Note Mode:** Upload a craft photo + voice note or text note. Voice notes are transcribed immediately via `POST /api/catalog/transcribe` into an editable **Voice Note Transcript** box with Translate & Listen controls.
-   - Strict verification checks **Product Name**, **Price**, **Craftsmanship Quality**, and **Strengths (Plus Points)**—blocking publication if any required info is missing (`status: "incomplete"`), showing exact what-to-add guidance, and allowing one-click translation & voice readback in any language.
-   - **Detailed Field-by-Field Mode:** Separate structured inputs for every field (Name, Retail/Floor Guard/Bulk prices, Quality, Strengths, Origin, Material, Story) with live check indicators and optional AI heritage story enrichment.
-   - **My Listings:** Seller-scoped inventory cards with inline price editing (`PATCH /api/products/{id}`), **Translate & Listen in any language** (`POST /api/translate/fields`), and **Export ONDC Catalog JSON** (`on_search` / `bpp/providers/items`).
+   - **Quick Voice / Note Mode:** Capture via **Camera** or **Gallery** (auto-normalized to JPEG via Pillow / `expo-image-manipulator` to handle HEIC/PNG/WebP/mobile URIs seamlessly) + voice note (`MediaRecorder` on Web, `expo-audio` on Mobile) or text note. Voice notes transcribe via `POST /api/catalog/transcribe` with Translate & Listen controls.
+   - Strict verification checks **Product Name**, **Price**, **Craftsmanship Quality**, and **Strengths (Plus Points)**—blocking incomplete listings (`status: "incomplete"`) with exact what-to-add guidance.
+   - **Detailed Field-by-Field Mode:** Structured specs including **Category** selection (`Fashion`, `Home & Decor`, `Art & Collectibles`, `Jewelry & Accessories`), live check badges, and optional AI story enrichment (`POST /api/products/enrich`).
+   - **My Listings:** Filter by category (`All Categories` + per-category counts) and sort by **Relevance**, **Price: Low to High**, or **Price: High to Low**, edit prices inline (`PATCH /api/products/{id}`), translate/listen, and export/copy **ONDC Catalog JSON**.
 4. **Two-Part Seller Help Hub (`Seller Studio -> Seller Help Hub`):**
-   - **Govt Schemes & Policies:** Grounded Q&A over built-in welfare schemes (`pm_vishwakarma`, `sfurti_cluster`, `ondc_onboarding`, `gi_tag_auth`) and uploaded policy PDFs (`pypdf` text extraction + persistent ChromaDB), formatted as clean plain text without raw markdown symbols, with Translate & Listen controls.
-   - **Growth & Platform Guide:** Interactive guidance and mentor Q&A covering portal usage, business expansion, packaging/margins, and additional marketplaces (`ONDC Seller Apps`, `Amazon Karigar`, `Flipkart Samarth`, `Meesho`, `GoCoop`, `Etsy & Export`).
-5. **Buyer Marketplace, Fair-Trade Bargaining & Purchase History (`Buyer Marketplace`):**
-   - **Explore & Bargain:** Text and reference-photo search with uploaded photo preview, similarity-threshold filtering (`max_distance=1.05`), and explicit **No match found** state when nothing matches.
-   - Full item inspection (quality, strengths, material, dimensions, heritage story), direct **Buy Now**, multilingual LangGraph negotiation enforcing `fair_trade_pricing_engine`, and **Translate & Listen** controls on product details, chat replies, and orders.
-   - **My Orders:** Complete purchase history persisted as immutable **Order** snapshots (`orders` table) capturing full item specs, paid vs listed price, savings, quantity, and purchase type (`Direct`, `Bulk Direct`, `Negotiated`).
-6. **Model-Neutral User Interface:** No underlying AI model names (`Gemini`, `Vertex`, etc.) appear anywhere in the frontend UI or user-facing HTTP errors.
+   - **Govt Schemes & Policies:** Predefined suggested question chips + free-text RAG Q&A over built-in welfare schemes (`pm_vishwakarma`, `sfurti_cluster`, `ondc_onboarding`, `gi_tag_auth`) and uploaded policy PDFs (`pypdf` + ChromaDB), with Translate & Listen controls.
+   - **Growth & Platform Guide:** Predefined suggested question chips + mentor Q&A and recommended platform cards (`ONDC Seller Apps`, `Amazon Karigar`, `Flipkart Samarth`, `Meesho`, `GoCoop`, `Etsy & Export`).
+5. **Buyer Marketplace, Search, Filter/Sort, Bargaining & Orders (`Buyer Marketplace`):**
+   - **Explore & Bargain:** Text search and reference-photo search (**Camera** & **Gallery** on Mobile, file upload on Web) with uploaded photo preview, vector similarity thresholding (`max_distance=1.05`), and explicit **No match found** state.
+   - **Category Filtering & Sorting:** Dynamic category filter pills (`All Categories` + discovered craft categories with counts) and price/relevance sorting (**Relevance**, **Price: Low to High**, **Price: High to Low**) with **Clear Filter** recovery.
+   - **Negotiation & Checkout:** Direct **Buy Now** (with bulk tier pricing), multilingual LangGraph bargaining enforcing `fair_trade_pricing_engine`, **My Orders** purchase history (`orders` snapshots), and **Translate & Listen** controls across details, chat replies, and orders.
+6. **Global & Inline Speech Playback Stop Controls (Web & Mobile):**
+   - Active TTS audio (`window.speechSynthesis` on Web, `expo-speech` on Mobile) can be stopped anytime via the persistent **⏹ Stop Audio** header button/banner as well as inline **⏹ Stop** controls inside every `LanguageActionBar` and negotiation chat bubble.
+7. **Model-Neutral User Interface:** No underlying AI model names (`Gemini`, `Vertex`, etc.) appear anywhere in Web UI, Mobile UI, or user-facing HTTP errors.
 
 ---
 
@@ -87,7 +115,7 @@ KalaSetu-AI-Multilingual-Artisan-Cataloging-Fair-Trade-Negotiation-Welfare-RAG/
 
 ```mermaid
 flowchart TD
-    UI["Responsive React UI (i18n, Auth, Seller Studio, Buyer Marketplace)"] -->|"Bearer Auth & Role Routes"| API["FastAPI Backend (main.py)"]
+    UI["Web Client (frontend/) + Mobile App (mobile/)"] -->|"Bearer Auth & Role Routes"| API["FastAPI Backend (main.py)"]
 
     API -->|"scrypt + HMAC Tokens"| Auth["Auth & Role Guard (auth.py)"]
     API -->|"Quick / Detailed Checks & Translation"| Cat["Catalog Pipeline (catalog_agent.py)"]
@@ -153,7 +181,7 @@ Push-Location backend
 uvicorn main:app --reload --port 8000
 ```
 
-### 4. Install & Run Frontend (New PowerShell Window)
+### 4. Install & Run Web Frontend (New PowerShell Window)
 
 ```powershell
 Push-Location frontend
@@ -162,6 +190,23 @@ npm run dev
 ```
 
 Open the Vite URL (typically `http://localhost:5173`) in your browser.
+
+### 5. Run or Build the Mobile App (`mobile/` — Expo React Native)
+
+By default [`mobile/src/api.js`](file:///c:/Users/bhard/Desktop/Kala-Setu/mobile/src/api.js) targets the deployed Render API (`EXPO_PUBLIC_API_BASE` overrides it for local development).
+
+```powershell
+Push-Location mobile
+npm install
+
+# Run on Android Emulator (requires Android Studio + ANDROID_HOME) or scan QR in Expo Go
+npx expo start --android
+
+# Or build a standalone Android .apk via Expo EAS
+npm install -g eas-cli
+eas login
+eas build -p android --profile preview
+```
 
 ---
 
@@ -194,18 +239,37 @@ Validation failures return HTTP `422` (`{"detail": "...", "error_type": "media_v
 
 ---
 
-## Verification & Automated Coursework Evaluation
+## Verification, Tests & Automated Coursework Evaluation
 
 ```powershell
-# Run full unit & integration test suite (13 tests)
+# Backend unit & integration test suite (requires backend virtualenv)
 python -m pytest backend\tests -v
 
-# Run live Vertex AI evaluation suite (outputs evals/eval_report.md)
+# Web Frontend unit & integration tests (6 suites, 18 tests — Vitest + RTL)
+Push-Location frontend
+npm test
+npm run build
+Pop-Location
+
+# Mobile App unit & integration tests (6 suites, 17 tests — jest-expo + RNTL)
+Push-Location mobile
+npm test
+npx expo-doctor
+Pop-Location
+
+# Live Vertex AI evaluation suite (outputs evals/eval_report.md)
 python backend\evals\run_evals.py --delay 2.5
 
-# Run offline deterministic pricing-guardrail check
+# Offline deterministic pricing-guardrail check
 python backend\evals\run_evals.py --offline
 ```
+
+### Automated Client Test Coverage
+
+| Client | Framework | Suites & Tests | What It Covers |
+| --- | --- | --- | --- |
+| **Web (`frontend/`)** | Vitest + React Testing Library | **6 files / 18 tests passing** | `api` helpers (`inferSpeechLang`, `stripMarkdown`, `extractCategories`, `filterAndSortProducts`, Web Speech start/stop), `i18n` parity (`en`/`hi`/`pa`/`bn`/`ta`), `LanguageActionBar`, Auth + Session Restore + Global Stop Audio, Seller Studio flows & Help Hub, Buyer Search/Filter/Sort + Negotiation + Orders |
+| **Mobile (`mobile/`)** | Jest (`jest-expo`) + RNTL | **6 suites / 17 tests passing** | `api` helpers + `expo-image-manipulator` normalization + `ExpoFile.bytes()` `convertFormDataAsync` verification, `i18n` parity, `LanguageDropdown` + `LanguageActionBar`, `SecureStore` Auth + Password visibility + Global Stop Audio, Seller Studio Camera/Audio/PDF/Help Hub/Filter & Sort, Buyer Camera/Gallery Search/Filter & Sort/Bargain/Orders |
 
 ### Latest Verified Live Evaluation Results ([evals/eval_report.md](file:///c:/Users/bhard/Desktop/Kala-Setu/evals/eval_report.md))
 
